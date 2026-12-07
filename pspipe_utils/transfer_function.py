@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 from getdist.mcsamples import loadMCSamples
 from cobaya.run import run
 
-
+from mnms import utils
 
 def deconvolve_xtra_tf(lb, ps, spectra, xtra_pw1=None, xtra_pw2=None, mm_tf1=None, mm_tf2=None):
     """
@@ -153,3 +153,14 @@ def get_tf_bestfit(ell, chain_name, method="logistic"):
     tf = tf_model(ell, aa, bb, cc, method=method)
 
     return tf
+
+def get_cosine_highpass_filter(lmax, ell_low=0, ell_high=100, profile='cosine', floor=1e-3):
+    # doing it this way allows us to hack the floor more easily. otherwise,
+    # would have to do some (specifically, this) affine transformation of the
+    # hp y-values
+    lp, _ = utils.get_ell_trans_profiles(ell_lows=[ell_low], ell_highs=[ell_high],
+                                          lmax=lmax, profile=profile, exp=1)
+    lp *= 1 - floor
+    assert lp[-1] == 0, f'Highpass filter must terminate at 1, got {1 - lp[-1]}'
+    hp = 1 - np.concatenate((lp, np.zeros(lmax+1 - lp.size))) # lp bandlimited to ell_high
+    return hp
